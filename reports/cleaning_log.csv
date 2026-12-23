@@ -1,10 +1,11 @@
 step,reason,rows_before,rows_after
 Load raw data (both sheets combined),Two sheets cover Dec 2009 - Dec 2011,1067371,1067371
-Remove exact duplicates,Sheets overlap on 1-9 Dec 2010; identical rows would be counted twice,1067371,1033036
+Remove exact duplicates,"Identical rows would count a line twice. 22844 are in 1-9 Dec 2010 (covered by both sheets), 11491 are repeated lines elsewhere. Their value (cancelled lines count as negative): 378,710 inside the overlap, 53,007 elsewhere",1067371,1033036
 Remove non-product codes,"Postage, fees, discounts, manual entries and gift vouchers are not product sales",1033036,1027218
 Remove price <= 0,"Free items and accounting adjustments, not real sales",1027218,1021254
 Split cancelled orders into returns table,Invoice starts with C. Kept separately so we can calculate net revenue,1021254,1003340
-Remove quantity <= 0 in sales,Stock write-offs and corrections without a customer,1003340,1003340
+Remove quantity <= 0 in sales,Checked: 0 rows. Stock write-offs and corrections would be removed here,1003340,1003340
 Standardize descriptions,One name per product code (most frequent name),1003340,1003340
 Keep rows with missing Customer ID,"226761 rows. Valid for sales by product/country/time; excluded later from customer analysis (RFM, repeat rate)",1003340,1003340
-"Outliers: reviewed, not removed",Large orders may be genuine wholesale; cancelled ones are netted out via returns,1003340,1003340
+Keep own description for a different product on a shared code,"2 lines of code 22502 priced above 500 are 'PICNIC BASKET WICKER 60 PIECES', not the small basket (usual price 2 to 11). Kept as sales (value 39,620) and listed for the client to confirm",1003340,1003340
+"Prices far from the usual price of their code: reviewed, kept","868 lines priced 10 times above or below the median of their code, worth 76,381 (0.39% of gross sales). The biggest ones are bulk orders at very low prices. Two St George car flag lines (1,157.15 and 867.79, usual price 0.42, total 2,025) may be price entry errors; kept and listed for the client to confirm",1003340,1003340

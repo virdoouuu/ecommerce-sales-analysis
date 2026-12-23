@@ -21,7 +21,7 @@ The shop owner and her business partner disagree. One wants to add more products
 |---|---|
 | Are sales flat? | Yes. Net revenue grew only **1.9%** in year 2 (£9.16M to £9.33M). |
 | Is there a season? | Yes. September to November brings about **36-37%** of the yearly revenue. |
-| Which products? | Sales are spread over 4,894 products. The top 10 bring only 7.6% of net revenue, but the top 10% of products bring **62%**, and the bottom 20% bring **0.3%**. |
+| Which products? | Sales are spread over almost 4,900 products. The top 10 bring only 7.6% of net revenue, but the top 10% of products bring **62%**, and the bottom 20% bring **0.3%**. |
 | Do customers return? | **72%** of customers order more than once, but only about **21%** of new customers are still buying 3 months after their first order. |
 | Who are the best customers? | **Champions** are 25% of customers with an ID and bring 70% of their revenue (**61%** of total net revenue). Four customers alone bring about 9% of total net revenue. |
 | Which countries? | The UK brings **85%** of net revenue. EIRE ranks next but comes from only 3 customers. |
@@ -39,12 +39,11 @@ These are based on sales, not profit, because there is no cost data.
 ## Approach
 
 1. **Understand the brief** and write down definitions and assumptions (`brief/`).
-2. **Clean the data** with pandas. Every decision is logged with row counts (`reports/cleaning_log.csv`).
-3. **Load to PostgreSQL** and answer the business questions with SQL (`sql/`).
-4. **Analyse and visualise** trends, products, countries, customer segments (RFM) and retention (`notebooks/`).
-5. **Build a dashboard** in Power BI with filters for period, country and customer segment (`dashboard/`).
-6. **Cross-check** every key number between pandas, SQL and Power BI (`reports/validation_checks.md`).
-7. **Hand over** an Excel file with the results (`reports/retail_analysis_results.xlsx`).
+2. **Profile and clean the data** with pandas. First a profile of the raw data (`reports/profiling_summary.csv`), then every cleaning decision logged with row counts (`reports/cleaning_log.csv`).
+3. **Analyse and visualise** trends, products, countries, customer segments (RFM) and retention (`notebooks/`).
+4. **Build a dashboard** in Power BI with filters for period, country and customer segment (`dashboard/`).
+5. **Cross-check** every key number between pandas and Power BI (`reports/validation_checks.md`).
+6. **Hand over** a one-page summary for the client (`reports/client_summary.pdf`) and an Excel file with all results (`reports/retail_analysis_results.xlsx`).
 
 ## Dashboard
 
@@ -54,14 +53,14 @@ One page with five KPIs (net revenue, orders, customers, average order value, re
 
 | Step | Rows removed | Why |
 |---|---|---|
-| Exact duplicates | 34,335 | The same row twice would count a sale twice |
+| Exact duplicates | 34,335 | The same row twice would count a sale twice. 22,844 are in 1-9 Dec 2010, which both yearly sheets cover (value about £379K). 11,491 are repeated lines elsewhere (value about £53K, 0.3% of net revenue) |
 | Non-product codes (postage, fees, manual entries, gift vouchers) | 5,818 | They are not product sales |
 | Price of 0 or less | 5,964 | Free items and accounting adjustments |
 | Cancelled orders (invoice starts with C) | 17,914 moved to a separate returns table | Needed to calculate net revenue |
 | Quantity of 0 or less in sales | 0 | Checked, none left |
 | Missing Customer ID | 0 (226,761 rows kept) | Valid for product, country and time numbers. Left out of customer numbers |
-| Product names | 0 | One name per product code (the most common one) |
-| Large orders (outliers) | 0 | Reviewed. The two biggest ones (80,995 and 74,215 units) were cancelled and cancel out in net revenue |
+| Product names | 0 | One name per product code (the most common one). One exception: two lines of code 22502 priced at £649.50 keep their own name, PICNIC BASKET WICKER 60 PIECES, because the usual price of that code is £2 to £11 |
+| Large orders and odd prices (outliers) | 0 | Reviewed. The two biggest orders (80,995 and 74,215 units) were cancelled and cancel out in net revenue. 868 lines priced far from the usual price of their product (0.39% of gross sales, mostly bulk orders at very low prices) were kept. The picnic basket set (£39,620) and two St George car flag lines (£2,025) are listed for the client to confirm |
 
 The raw data is never changed. Raw rows: 1,067,371. Clean sales rows: 1,003,340.
 
@@ -84,7 +83,7 @@ Customer segments (simple rules chosen for this project): **Champions** = recent
 
 ## How to run
 
-You need Python (Anaconda is fine), PostgreSQL and, for the dashboard, Power BI Desktop.
+You need Python (Anaconda is fine) and, for the dashboard, Power BI Desktop.
 
 1. **Set up Python**
    ```bash
@@ -93,29 +92,11 @@ You need Python (Anaconda is fine), PostgreSQL and, for the dashboard, Power BI 
    pip install -r requirements.txt
    ```
 2. **Get the data.** Follow `data/raw/README.md` and place `online_retail_II.xlsx` in `data/raw/`.
-3. **Clean the data.** Run `notebooks/02_profiling_cleaning.ipynb`. It creates `data/processed/sales_clean.csv`, `data/processed/returns_clean.csv` and `reports/cleaning_log.csv`.
-   *Note:* this notebook was first run in Google Colab, so its first cell uses Google Drive paths. To run it locally, change them to `data/raw/` and `data/processed/`.
-4. **Load to PostgreSQL** (run from the project folder):
-   ```bash
-   psql -U postgres -c "CREATE DATABASE retail;"
-   psql -U postgres -d retail -f sql/01_schema.sql
-   psql -U postgres -d retail
-   ```
-   Then inside `psql`:
-   ```sql
-   \copy sales FROM 'data/processed/sales_clean.csv' CSV HEADER
-   \copy returns FROM 'data/processed/returns_clean.csv' CSV HEADER
-   ```
-5. **Run the analysis queries:**
-   ```bash
-   psql -U postgres -d retail -f sql/02_analysis.sql
-   ```
-6. **Run the analysis notebook** `notebooks/03_analysis.ipynb`. It creates the charts in `reports/figures/` and the tables in `reports/tables/`.
-7. **Open the dashboard** `dashboard/retail_dashboard.pbix` in Power BI Desktop. The data is stored inside the file.
+3. **Profile and clean the data.** Run `notebooks/02_profiling_cleaning.ipynb` (from the `notebooks/` folder; it also runs in Google Colab). It creates `data/processed/sales_clean.csv`, `data/processed/returns_clean.csv`, `reports/cleaning_log.csv` and `reports/profiling_summary.csv`.
+4. **Run the analysis notebook** `notebooks/03_analysis.ipynb`. It creates the charts in `reports/figures/` and the tables in `reports/tables/`.
+5. **Open the dashboard** `dashboard/retail_dashboard.pbix` in Power BI Desktop. The data is stored inside the file.
 
-Check: the notebook prints `1003340 17914 18,927,436` (sales rows, returns rows, net revenue), and the SQL results match the notebook.
-
-*SQL note:* the queries use standard SQL and work in MySQL too, except `DATE_TRUNC` (use `DATE_FORMAT(invoice_date, '%Y-%m-01')`) and `CREATE TABLE returns (LIKE sales)` (use `CREATE TABLE returns LIKE sales`).
+Check: the cleaning notebook prints `1003340 17914 18,927,436` (sales rows, returns rows, net revenue), and the numbers in the dashboard match the notebooks (`reports/validation_checks.md`).
 
 ## Repository structure
 
@@ -123,12 +104,11 @@ Check: the notebook prints `1003340 17914 18,927,436` (sales rows, returns rows,
 ecommerce-sales-analysis/
 ├── brief/          client brief, scope and assumptions, proposal and Q&A
 ├── data/
-│   ├── raw/        original data (not changed, how to download)
-│   └── processed/  cleaned files (created by the notebooks)
-├── sql/            schema and analysis queries
+│   ├── raw/        original Excel file (not changed, how to download)
+│   └── processed/  cleaned files (created by the notebook)
 ├── notebooks/      cleaning, analysis
 ├── dashboard/      Power BI file and screenshot
-├── reports/        Excel file, charts, tables, cleaning log, validation checks
+├── reports/        client summary (PDF), Excel file, charts, tables, cleaning and profiling logs, validation checks
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -138,6 +118,7 @@ ecommerce-sales-analysis/
 
 - There is no cost data, so "makes money" means revenue, not profit.
 - There is no marketing data, so we cannot say why sales moved in a given month.
+- Four lines (the picnic basket set and two car flags, about 0.2% of net revenue) may be price or quantity entry errors. They are kept and listed for the client to confirm.
 - The data ends on 9 December 2011. December 2011 is left out of year comparisons.
 - About 14% of net revenue has no Customer ID, so customer numbers cover about 86% of the business.
 - The customer segments use simple rules chosen for this project, not a fixed standard.
@@ -145,7 +126,7 @@ ecommerce-sales-analysis/
 
 ## Tools
 
-Python (pandas, matplotlib, seaborn) in Jupyter, PostgreSQL, Power BI Desktop, Excel (results file), Git and GitHub.
+Python (pandas, matplotlib, seaborn) in Jupyter, Power BI Desktop, Excel (results file), Git and GitHub.
 
 ## Data source
 
